@@ -1,0 +1,93 @@
+services:
+  init-service:
+    build:
+      context: .
+      dockerfile: docker/init-service.Dockerfile
+    volumes:
+      - ./volumes/forensic-models:/opt/forensic-models
+      - ./volumes/forensic-drift:/opt/forensic-drift
+      - ./volumes/forensic-audit:/opt/forensic-audit
+      - ./volumes/forensic-datasets:/opt/forensic-datasets
+    environment:
+      - FORENSIC_TRAINING_SEED=42
+    networks:
+      - forensic-network
+
+  api-service:
+    build:
+      context: .
+      dockerfile: docker/api-service.Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./volumes/forensic-models:/opt/forensic-models
+      - ./volumes/forensic-audit:/opt/forensic-audit
+    environment:
+      - FORENSIC_API_TOKEN=${API_TOKEN:-default-token-change-in-production}
+      - FORENSIC_RATE_LIMIT_PER_MINUTE=100
+    depends_on:
+      - init-service
+    networks:
+      - forensic-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  core-engine:
+    build:
+      context: .
+      dockerfile: docker/api-service.Dockerfile  # Same as API (ONNX only)
+    volumes:
+      - ./volumes/forensic-models:/opt/forensic-models
+    depends_on:
+      - init-service
+    networks:
+      - forensic-network
+
+  training-service:
+    build:
+      context: .
+      dockerfile: docker/init-service.Dockerfile  # Same as init (has PyTorch)
+    volumes:
+      - ./volumes/forensic-models:/opt/forensic-models
+      - ./volumes/forensic-datasets:/opt/forensic-datasets
+    networks:
+      - forensic-network
+
+  drift-service:
+    build:
+      context: .
+      dockerfile: docker/api-service.Dockerfile  # Same as API
+    volumes:
+      - ./volumes/forensic-drift:/opt/forensic-drift
+    depends_on:
+      - api-service
+    networks:
+      - forensic-network
+
+  synthetic-attack-service:
+    build:
+      context: .
+      dockerfile: docker/api-service.Dockerfile  # Same as API
+    networks:
+      - forensic-network
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api-service
+    networks:
+      - forensic-network
+
+# Volumes are bind-mounted from ./volumes/ directory
+
+networks:
+  forensic-network:
+    driver: bridge
+

@@ -29,10 +29,13 @@ class DriftStorage:
 
     def _init_tables(self) -> None:
         """Initialize database tables."""
-        # Input drift table
+        # Input drift table - use SEQUENCE for auto-increment
+        self.conn.execute("""
+            CREATE SEQUENCE IF NOT EXISTS input_drift_seq START 1
+        """)
         self.conn.execute("""
             CREATE TABLE IF NOT EXISTS input_drift (
-                id INTEGER PRIMARY KEY,
+                id INTEGER DEFAULT nextval('input_drift_seq') PRIMARY KEY,
                 timestamp TEXT NOT NULL,
                 ks_statistic REAL,
                 ks_pvalue REAL,
@@ -43,8 +46,11 @@ class DriftStorage:
 
         # Score drift table
         self.conn.execute("""
+            CREATE SEQUENCE IF NOT EXISTS score_drift_seq START 1
+        """)
+        self.conn.execute("""
             CREATE TABLE IF NOT EXISTS score_drift (
-                id INTEGER PRIMARY KEY,
+                id INTEGER DEFAULT nextval('score_drift_seq') PRIMARY KEY,
                 timestamp TEXT NOT NULL,
                 signal_name TEXT NOT NULL,
                 psi REAL,
@@ -54,8 +60,11 @@ class DriftStorage:
 
         # Feature drift table
         self.conn.execute("""
+            CREATE SEQUENCE IF NOT EXISTS feature_drift_seq START 1
+        """)
+        self.conn.execute("""
             CREATE TABLE IF NOT EXISTS feature_drift (
-                id INTEGER PRIMARY KEY,
+                id INTEGER DEFAULT nextval('feature_drift_seq') PRIMARY KEY,
                 timestamp TEXT NOT NULL,
                 signal_name TEXT NOT NULL,
                 mmd REAL,

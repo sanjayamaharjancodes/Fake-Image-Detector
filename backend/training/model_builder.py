@@ -67,14 +67,19 @@ def export_to_onnx(
         output_path: Output ONNX file path
         input_size: Input tensor size (B, C, H, W)
     """
+    import os
+    # Disable dynamo to use legacy ONNX export
+    os.environ["TORCH_ONNX_USE_DYNAMO"] = "0"
+    
     model.eval()
-
-    # Create dummy input
     dummy_input = torch.randn(*input_size)
 
-    # Export
+    # Use traced model for more reliable export
+    traced = torch.jit.trace(model, dummy_input)
+    
+    # Export with legacy API
     torch.onnx.export(
-        model,
+        traced,
         dummy_input,
         str(output_path),
         input_names=["input"],
@@ -83,8 +88,9 @@ def export_to_onnx(
             "input": {0: "batch_size"},
             "output": {0: "batch_size"}
         },
-        opset_version=11
+        opset_version=12,
+        do_constant_folding=True,
+        export_params=True
     )
-
     logger.info(f"Exported model to ONNX: {output_path}")
 

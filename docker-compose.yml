@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/init-service.Dockerfile
+    shm_size: '2gb'
     volumes:
       - ./volumes/forensic-models:/opt/forensic-models
       - ./volumes/forensic-drift:/opt/forensic-drift
@@ -50,6 +51,7 @@ services:
     build:
       context: .
       dockerfile: docker/init-service.Dockerfile  # Same as init (has PyTorch)
+    shm_size: '2gb'
     volumes:
       - ./volumes/forensic-models:/opt/forensic-models
       - ./volumes/forensic-datasets:/opt/forensic-datasets

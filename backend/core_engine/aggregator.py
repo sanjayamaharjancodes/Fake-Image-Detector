@@ -242,7 +242,10 @@ class ScoreAggregator:
             confidence_level = Confidence.LOW
 
         # Determine risk level
-        if uncertainty_flag:
+        # Only mark as UNCERTAIN if uncertainty AND score is in middle range
+        # Low scores with uncertainty are still LOW risk (just less confident)
+        # High scores with uncertainty are still HIGH risk (just less confident)
+        if uncertainty_flag and 30 <= fake_score <= 60:
             risk_level = RiskLevel.UNCERTAIN
         elif fake_score >= 70:
             risk_level = RiskLevel.HIGH

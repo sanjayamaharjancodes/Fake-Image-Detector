@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.rate_limit import RateLimitMiddleware
 from backend.api.routes.evidence import router as evidence_router
+from backend.api.routes.drift import router as drift_router
 from backend.shared.config import config
 from backend.shared.logging import setup_logging
 
@@ -29,6 +30,7 @@ app.add_middleware(RateLimitMiddleware)
 
 # Include routers
 app.include_router(evidence_router)
+app.include_router(drift_router)
 
 
 @app.get("/health")

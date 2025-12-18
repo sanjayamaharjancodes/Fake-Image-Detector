@@ -118,16 +118,28 @@ def train_model(
         calibration = calibrate_model(val_scores, val_labels, method="platt")
         save_calibration(calibration, model_dir / "calibration.json")
 
-        # Export to ONNX
-        model.load_state_dict(torch.load(model_dir / "model.pth", map_location=device))
-        model.eval()
-        export_to_onnx(model, model_dir / "model.onnx")
-
-        # Generate SHA256
-        with open(model_dir / "model.onnx", "rb") as f:
-            sha256 = hashlib.sha256(f.read()).hexdigest()
-        with open(model_dir / "sha256.txt", "w") as f:
-            f.write(sha256)
+        # Try to export to ONNX (but don't fail if it doesn't work)
+        onnx_exported = False
+        try:
+            model.load_state_dict(torch.load(model_dir / "model.pth", map_location=device))
+            model.eval()
+            export_to_onnx(model, model_dir / "model.onnx")
+            onnx_exported = True
+            
+            # Generate SHA256 for ONNX
+            with open(model_dir / "model.onnx", "rb") as f:
+                sha256 = hashlib.sha256(f.read()).hexdigest()
+            with open(model_dir / "sha256.txt", "w") as f:
+                f.write(sha256)
+            logger.info(f"ONNX export successful for {signal_name}")
+        except Exception as onnx_error:
+            logger.warning(f"ONNX export failed for {signal_name}: {onnx_error}")
+            logger.info(f"PyTorch model saved, will use PyTorch inference")
+            # Generate SHA256 for PyTorch model instead
+            with open(model_dir / "model.pth", "rb") as f:
+                sha256 = hashlib.sha256(f.read()).hexdigest()
+            with open(model_dir / "sha256.txt", "w") as f:
+                f.write(sha256)
 
         # Save preprocessing config
         preprocessing = {
@@ -142,7 +154,8 @@ def train_model(
         # Save metrics
         metrics = {
             "best_val_loss": float(best_val_loss),
-            "epochs": epochs
+            "epochs": epochs,
+            "onnx_exported": onnx_exported
         }
         with open(model_dir / "metrics.json", "w") as f:
             json.dump(metrics, f, indent=2)
@@ -150,12 +163,13 @@ def train_model(
         # Save training metadata
         training_meta = {
             "backbone_frozen": False,
-            "base_model": None
+            "base_model": None,
+            "model_format": "onnx" if onnx_exported else "pytorch"
         }
         with open(model_dir / "training.json", "w") as f:
             json.dump(training_meta, f, indent=2)
 
-        logger.info(f"Successfully trained {signal_name} model")
+        logger.info(f"Successfully trained {signal_name} model (format: {'onnx' if onnx_exported else 'pytorch'})")
         return True
 
     except Exception as e:

@@ -53,11 +53,17 @@ try:
 except Exception as e:
     print(f'Training error: {e}')
     sys.exit(1)
-" || {
+"
+        # Check if PyTorch model exists (training succeeded even if ONNX export failed)
+        if [ -f "/opt/forensic-models/image/$signal/v1.0.0/model.pth" ]; then
+            echo "✅ PyTorch model saved for $signal"
+            # Remove analytical_only marker if it exists
+            rm -f /opt/forensic-models/image/$signal/v1.0.0/analytical_only.json
+        else
             echo "Training $signal failed, marking as analytical-only"
             mkdir -p /opt/forensic-models/image/$signal/v1.0.0
             echo '{"analytical_only": true}' > /opt/forensic-models/image/$signal/v1.0.0/analytical_only.json
-        }
+        fi
     else
         echo "Dataset not found for $signal, will use analytical fallback"
         # Mark as analytical-only
